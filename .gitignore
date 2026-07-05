@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+.env
+data/tidal_session.json
+data/unresolved.csv
+data/.cache
