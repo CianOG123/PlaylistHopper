@@ -1,4 +1,4 @@
-# spotify2tidal
+# PlaylistHopper
 
 Migrate your Spotify playlists to Tidal. Matches tracks by ISRC first (exact),
 falls back to fuzzy title/artist matching, and uses an LLM to resolve
@@ -24,10 +24,17 @@ No paid third-party migration service required.
 
 ### 1. Install dependencies
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
+```powershell
+python -m venv venv
+venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+```
+
+If activation fails with a "running scripts is disabled" error, run this once
+first (only affects the current terminal session), then retry:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
 ### 2. Spotify credentials
@@ -38,8 +45,8 @@ Client ID and Client Secret.
 
 ### 3. Configure
 
-```bash
-cp .env.example .env
+```powershell
+Copy-Item .env.example .env
 # then edit .env with your values
 ```
 
@@ -61,9 +68,9 @@ re-auth every run.
 
 ## Usage
 
-```bash
+```powershell
 python -m src.cli migrate                  # migrate everything
-python -m src.cli migrate --dry-run        # preview matches, create nothing
+python -m src.cli migrate --dry-run        # preview matches, create nothing (recommend first)
 python -m src.cli migrate --playlist "Gym" # migrate one playlist by name
 ```
 

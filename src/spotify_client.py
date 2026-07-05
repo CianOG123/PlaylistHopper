@@ -60,14 +60,17 @@ def fetch_tracks(sp: spotipy.Spotify, playlist_id: str) -> list[Track]:
     tracks = []
     results = sp.playlist_items(
         playlist_id,
-        fields="items(track(id,name,duration_ms,external_ids,album(name),artists(name))),next",
+        fields="items(item(id,name,duration_ms,external_ids,album(name),artists(name),type)),next",
         additional_types=["track"],
     )
     while results:
         for item in results["items"]:
-            t = item.get("track")
-            if not t or not t.get("id"):
-                continue  # skip local files / removed tracks
+            # Spotify's Feb 2026 Web API migration renamed this field from
+            # "track" to "item" (and the field can represent a track,
+            # episode, or audiobook chapter — hence the explicit type check).
+            t = item.get("item")
+            if not t or t.get("type") != "track" or not t.get("id"):
+                continue  # skip local files / removed tracks / non-track items
             tracks.append(
                 Track(
                     name=t["name"],

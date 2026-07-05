@@ -16,6 +16,19 @@ from .matcher import Candidate, _tidal_artist_str
 from .spotify_client import Track as SpotifyTrack
 
 
+def _parse_json_response(text: str) -> dict:
+    """Models sometimes wrap the JSON in a markdown code fence even when told
+    not to. Strip that before parsing so it doesn't look like a hard failure.
+    """
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        if text.lower().startswith("json"):
+            text = text[4:]
+        text = text.strip()
+    return json.loads(text)
+
+
 def _build_prompt(sp_track: SpotifyTrack, candidates: list[Candidate]) -> str:
     options = "\n".join(
         f"{i}. \"{c.tidal_track.name}\" by {_tidal_artist_str(c.tidal_track)} "
@@ -56,8 +69,10 @@ class ClaudeResolver(Resolver):
         import anthropic
 
         self.client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+        self.last_error: Optional[str] = None
 
     def resolve(self, sp_track: SpotifyTrack, candidates: list[Candidate]) -> Optional[Candidate]:
+        self.last_error = None
         if not candidates:
             return None
         prompt = _build_prompt(sp_track, candidates)
@@ -68,14 +83,15 @@ class ClaudeResolver(Resolver):
                 messages=[{"role": "user", "content": prompt}],
             )
             text = resp.content[0].text
-            parsed = json.loads(text)
+            parsed = _parse_json_response(text)
             idx = parsed.get("index")
             if idx is None:
                 return None
             chosen = candidates[int(idx)]
             chosen.source = "ai"
             return chosen
-        except Exception:
+        except Exception as e:
+            self.last_error = f"{type(e).__name__}: {e}"
             return None
 
 
@@ -83,8 +99,10 @@ class OllamaResolver(Resolver):
     def __init__(self):
         self.host = config.OLLAMA_HOST
         self.model = config.OLLAMA_MODEL
+        self.last_error: Optional[str] = None
 
     def resolve(self, sp_track: SpotifyTrack, candidates: list[Candidate]) -> Optional[Candidate]:
+        self.last_error = None
         if not candidates:
             return None
         prompt = _build_prompt(sp_track, candidates)
@@ -96,14 +114,15 @@ class OllamaResolver(Resolver):
             )
             resp.raise_for_status()
             text = resp.json().get("response", "{}")
-            parsed = json.loads(text)
+            parsed = _parse_json_response(text)
             idx = parsed.get("index")
             if idx is None:
                 return None
             chosen = candidates[int(idx)]
             chosen.source = "ai"
             return chosen
-        except Exception:
+        except Exception as e:
+            self.last_error = f"{type(e).__name__}: {e}"
             return None
 
 

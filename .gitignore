@@ -2,6 +2,8 @@ venv/
 __pycache__/
 *.pyc
 .env
-data/tidal_session.json
-data/unresolved.csv
-data/.cache
+
+# Ignore everything runtime writes into data/ (session tokens, OAuth cache,
+# unresolved-track reports) except the placeholder that keeps the dir tracked.
+data/*
+!data/.gitkeep
